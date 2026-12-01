@@ -1,0 +1,11 @@
+# los datos del hosting traen la contraseña de la base, no se suben a github
+config/datos_hosting.php
+
+# lo que suben los usuarios no va a github (nomas las carpetas vacias)
+subidas/imagenes/*
+subidas/pdfs/*
+!subidas/imagenes/.gitkeep
+!subidas/pdfs/.gitkeep
+
+# las librerias de node se bajan con npm install, no se suben
+node_modules/

@@ -1,0 +1,9 @@
+# archivos que no son pa el navegador (la guia trae las cuentas de prueba, y los de node no sirven en el servidor)
+<FilesMatch "\.(md|json|lock|sql)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Deny from all
+  </IfModule>
+</FilesMatch>

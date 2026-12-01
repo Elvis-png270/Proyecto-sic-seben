@@ -5,11 +5,11 @@ var correo = document.querySelector("#correo")
 var personaje = document.querySelector("#personaje")
 var seccion = document.querySelector("#seccion")
 var mensaje = document.querySelector("#mensaje")
-var acepto = document.querySelector("#acepto")
 var errorTerminado = document.querySelector("#error-terminado")
 var contadorLetras = document.querySelector("#contador-letras")
 var listaMensajes = document.querySelector("#lista-mensajes")
 var vacio = document.querySelector("#vacio")
+var botonEnviar = document.querySelector(".enviar")
 
 // querySelectorAll agarra TODOS los que coincidan, aqui todos los campos que se tienen que revisar
 var campos = document.querySelectorAll("#formulario .form-control, #formulario .form-select, #acepto")
@@ -102,34 +102,68 @@ formulario.addEventListener("submit", function (e) {
   }
 
   // si todo esta bien armo el mensaje con lo que escribiste
+  // la fecha ya no la pongo yo, la pone la base de datos sola cuando lo guarda
   var nuevo = {
     nombre: nombre.value,
+    correo: correo.value,
     personaje: personaje.value,
     seccion: seccion.value,
     terminado: document.querySelector("input[name='terminado']:checked").value,
-    mensaje: mensaje.value,
-    fecha: new Date().toLocaleDateString("es-MX")
+    mensaje: mensaje.value
   }
 
-  // saco los mensajes que ya habia guardados, el JSON.parse convierte el texto guardado otra vez en lista
-  // si no habia nada uso una lista vacia []
-  var guardados = JSON.parse(localStorage.getItem("mensajesGTA")) || []
-  guardados.push(nuevo)
-  // el localStorage nomas guarda texto, por eso el JSON.stringify convierte la lista en texto
-  localStorage.setItem("mensajesGTA", JSON.stringify(guardados))
+  // desactivo el boton mientras se manda, pa que no lo manden dos veces por picarle rapido
+  botonEnviar.disabled = true
 
-  Swal.fire({
-    title: "¡Mensaje enviado!",
-    text: "Gracias " + nuevo.nombre + ", tu opinión ya salió en la lista.",
-    icon: "success",
-    confirmButtonText: "De nada",
-    confirmButtonColor: "#237a30"
+  // fetch le manda los datos al php sin recargar la pagina
+  // method POST es pa mandar datos, el header avisa que van en json, y JSON.stringify convierte el objeto en texto
+  fetch("api/guardar_mensaje.php", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(nuevo)
   })
-
-  // limpio el formulario y le quito los colores verdes y rojos
-  formulario.reset()
-  limpiarColores()
-  pintarMensajes()
+    // el .then espera a que conteste el php, y respuesta.json() convierte lo que contesto en objeto de js
+    .then(function (respuesta) {
+      return respuesta.json()
+    })
+    .then(function (resultado) {
+      // el php contesta ok true si lo guardo, o ok false con el error si algo estaba mal
+      if (resultado.ok) {
+        Swal.fire({
+          title: "¡Mensaje enviado!",
+          text: "Gracias " + nuevo.nombre + ", tu opinión ya se guardó y salió en la lista.",
+          icon: "success",
+          confirmButtonText: "De nada",
+          confirmButtonColor: "#237a30"
+        })
+        // limpio el formulario, le quito los colores y vuelvo a pedir la lista pa que salga el nuevo
+        formulario.reset()
+        limpiarColores()
+        pintarMensajes()
+      } else {
+        Swal.fire({
+          title: "No se guardó",
+          text: resultado.error,
+          icon: "error",
+          confirmButtonText: "Va",
+          confirmButtonColor: "#b84a00"
+        })
+      }
+    })
+    // el .catch pasa si no se pudo hablar con el php (por ejemplo si no esta prendido xampp)
+    .catch(function () {
+      Swal.fire({
+        title: "Sin conexión",
+        text: "No se pudo conectar con el servidor. Intenta más tarde.",
+        icon: "error",
+        confirmButtonText: "Va",
+        confirmButtonColor: "#b84a00"
+      })
+    })
+    // el .finally pasa siempre al final, salga bien o mal, y vuelvo a prender el boton
+    .finally(function () {
+      botonEnviar.disabled = false
+    })
 })
 
 // cuando le picas a limpiar tambien quito los colores
@@ -147,63 +181,60 @@ function limpiarColores() {
   contadorLetras.innerHTML = "0 / 300"
 }
 
-// pinta en la pagina todos los mensajes guardados
+// le pide al php los ultimos mensajes y los pinta en la pagina
 // el createElement crea una etiqueta nueva desde js y el appendChild la mete adentro de la lista
 function pintarMensajes() {
-  var guardados = JSON.parse(localStorage.getItem("mensajesGTA")) || []
-  listaMensajes.innerHTML = ""
+  fetch("api/mensajes.php")
+    .then(function (respuesta) {
+      return respuesta.json()
+    })
+    .then(function (resultado) {
+      // si el php contesto con error lo mando al catch de abajo
+      if (!resultado.ok) {
+        throw new Error(resultado.error)
+      }
+      var guardados = resultado.mensajes
+      listaMensajes.innerHTML = ""
 
-  if (guardados.length == 0) {
-    vacio.classList.remove("d-none")
-  } else {
-    // d-none es la clase de bootstrap pa esconder algo
-    vacio.classList.add("d-none")
-  }
+      if (guardados.length == 0) {
+        vacio.innerHTML = "Todavía no hay mensajes, ¡sé el primero!"
+        vacio.classList.remove("d-none")
+      } else {
+        // d-none es la clase de bootstrap pa esconder algo
+        vacio.classList.add("d-none")
+      }
 
-  // los recorro al reves pa que el mas nuevo salga hasta arriba
-  for (var i = guardados.length - 1; i >= 0; i--) {
-    var tarjeta = document.createElement("article")
-    tarjeta.classList.add("mensaje-guardado")
+      // el php ya los manda del mas nuevo al mas viejo, entonces nomas los recorro en orden
+      for (var i = 0; i < guardados.length; i++) {
+        var tarjeta = document.createElement("article")
+        tarjeta.classList.add("mensaje-guardado")
 
-    var titulo = document.createElement("p")
-    titulo.classList.add("mensaje-nombre")
-    titulo.textContent = guardados[i].nombre + " · fan de " + guardados[i].personaje
+        var titulo = document.createElement("p")
+        titulo.classList.add("mensaje-nombre")
+        titulo.textContent = guardados[i].nombre + " · fan de " + guardados[i].personaje
 
-    var texto = document.createElement("p")
-    texto.classList.add("mensaje-texto")
-    // uso textContent y no innerHTML pa que si alguien escribe etiquetas no se metan a la pagina
-    texto.textContent = guardados[i].mensaje
+        var texto = document.createElement("p")
+        texto.classList.add("mensaje-texto")
+        // uso textContent y no innerHTML pa que si alguien escribe etiquetas no se metan a la pagina
+        texto.textContent = guardados[i].mensaje
 
-    var datos = document.createElement("p")
-    datos.classList.add("mensaje-datos")
-    datos.textContent = "Le gustó: " + guardados[i].seccion + " · ¿Lo terminó?: " + guardados[i].terminado + " · " + guardados[i].fecha
+        var datos = document.createElement("p")
+        datos.classList.add("mensaje-datos")
+        datos.textContent = "Le gustó: " + guardados[i].seccion + " · ¿Lo terminó?: " + guardados[i].terminado + " · " + guardados[i].fecha
 
-    tarjeta.appendChild(titulo)
-    tarjeta.appendChild(texto)
-    tarjeta.appendChild(datos)
-    listaMensajes.appendChild(tarjeta)
-  }
+        tarjeta.appendChild(titulo)
+        tarjeta.appendChild(texto)
+        tarjeta.appendChild(datos)
+        listaMensajes.appendChild(tarjeta)
+      }
+    })
+    // si no hay php (por ejemplo abriendo la pagina con doble clic) cae aqui
+    .catch(function () {
+      listaMensajes.innerHTML = ""
+      vacio.innerHTML = "No se pudieron cargar los mensajes. La base de datos solo funciona en un servidor con PHP."
+      vacio.classList.remove("d-none")
+    })
 }
-
-// el boton de borrar pregunta primero con una ventanita de sweetalert si de verdad quieres borrar
-document.querySelector("#borrar").addEventListener("click", function () {
-  Swal.fire({
-    title: "¿Borrar todos los mensajes?",
-    text: "Ya no los vas a poder recuperar.",
-    icon: "warning",
-    showCancelButton: true,
-    confirmButtonText: "Sí, bórralos",
-    cancelButtonText: "Mejor no",
-    confirmButtonColor: "#c0392b",
-    cancelButtonColor: "#6b685e"
-  }).then(function (respuesta) {
-    // el .then espera a que le piques a un boton de la ventanita, isConfirmed es true si le diste a que si
-    if (respuesta.isConfirmed) {
-      localStorage.removeItem("mensajesGTA")
-      pintarMensajes()
-    }
-  })
-})
 
 // al abrir la pagina pinto los que ya habia
 pintarMensajes()

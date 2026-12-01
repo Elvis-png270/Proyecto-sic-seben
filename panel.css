@@ -1,0 +1,508 @@
+/* el css de las paginas de php (login, registro, panel, comunidad...), con los mismos colores y letras que las demas */
+
+* {
+  margin: 0px;
+  padding: 0px;
+  box-sizing: border-box;
+}
+
+h1, h2, h3, p, ul {
+  margin: 0px;
+  padding: 0px;
+}
+
+body {
+  background-color: #f5efe3;
+  color: #1c1e1a;
+  font-family: Inter, Arial, sans-serif;
+  line-height: normal;
+}
+
+.contenedor {
+  padding-top: 64px;
+  padding-bottom: 64px;
+}
+
+/* ---------- menu ---------- */
+
+.menu {
+  margin-bottom: 48px;
+}
+
+.menu a {
+  padding: 8px 18px;
+  border: 1px solid #ddd4c3;
+  border-radius: 20px;
+  font-family: "Space Mono", monospace;
+  font-size: 13px;
+  color: #5b5a52;
+  text-decoration: none;
+  transition: all 0.3s;
+}
+
+.menu a:hover {
+  border-color: #b84a00;
+  color: #b84a00;
+}
+
+.menu .actual,
+.menu .actual:hover {
+  background-color: #237a30;
+  border-color: #237a30;
+  color: #ffffff;
+}
+
+/* el de salir en rojito pa que se note que es diferente */
+.menu .salir {
+  border-color: #b3261e;
+  color: #b3261e;
+}
+
+.menu .salir:hover {
+  background-color: #b3261e;
+  color: #ffffff;
+}
+
+/* la barrita de arriba del panel con tu nombre y tu rol */
+.barra-usuario {
+  margin-bottom: 16px;
+  font-family: "Space Mono", monospace;
+  font-size: 13px;
+  color: #5b5a52;
+}
+
+.etiqueta-rol {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 10px;
+  background-color: #237a30;
+  color: #ffffff;
+  font-size: 12px;
+}
+
+.etiqueta-rol.admin {
+  background-color: #b84a00;
+}
+
+/* ---------- titulos ---------- */
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    top: 20px;
+  }
+  to {
+    opacity: 1;
+    top: 0px;
+  }
+}
+
+.encabezado {
+  max-width: 900px;
+  position: relative;
+  animation: entrar 0.8s;
+}
+
+.eyebrow {
+  font-family: "Space Mono", monospace;
+  font-size: 14px;
+  letter-spacing: 1px;
+  color: #237a30;
+}
+
+.titulo {
+  font-family: "Pricedown Bl", Anton, Impact, sans-serif;
+  font-weight: normal;
+  font-size: 80px;
+  margin-top: 20px;
+  margin-bottom: 24px;
+  color: #b84a00;
+  letter-spacing: 2px;
+  text-shadow: -3px -3px 0px #1c1e1a, 3px -3px 0px #1c1e1a, -3px 3px 0px #1c1e1a, 3px 3px 0px #1c1e1a, 0px -3px 0px #1c1e1a, 0px 3px 0px #1c1e1a, -3px 0px 0px #1c1e1a, 3px 0px 0px #1c1e1a, 8px 8px 0px #e07b00;
+}
+
+.intro {
+  font-size: 18px;
+  line-height: 1.6;
+  color: #5b5a52;
+}
+
+.seccion {
+  margin-top: 48px;
+}
+
+.subtitulo {
+  font-family: "Pricedown Bl", Anton, Impact, sans-serif;
+  font-weight: normal;
+  font-size: 40px;
+  margin-top: 8px;
+  margin-bottom: 20px;
+  color: #b84a00;
+  letter-spacing: 1px;
+  text-shadow: -2px -2px 0px #1c1e1a, 2px -2px 0px #1c1e1a, -2px 2px 0px #1c1e1a, 2px 2px 0px #1c1e1a, 0px -2px 0px #1c1e1a, 0px 2px 0px #1c1e1a, -2px 0px 0px #1c1e1a, 2px 0px 0px #1c1e1a, 5px 5px 0px #1c1e1a;
+}
+
+/* ---------- cajas blancas (formularios, tablas, tarjetas) ---------- */
+
+.caja {
+  padding: 32px;
+  background-color: #ffffff;
+  border: 1px solid #ddd4c3;
+  border-left: 4px solid #237a30;
+  border-radius: 16px;
+}
+
+/* la caja del login y registro, angostita y en medio */
+.caja-cuenta {
+  max-width: 480px;
+  margin: 0px auto;
+}
+
+.form-label {
+  margin-bottom: 8px;
+  font-family: "Space Mono", monospace;
+  font-size: 13px;
+  color: #237a30;
+}
+
+.form-control,
+.form-select {
+  padding: 12px 16px;
+  background-color: #f5efe3;
+  border: 2px solid #ddd4c3;
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: #ffffff;
+  border-color: #b84a00;
+  box-shadow: 0px 0px 0px 4px #f1d5aa;
+}
+
+.form-check-input:checked {
+  background-color: #237a30;
+  border-color: #237a30;
+}
+
+.form-text {
+  font-size: 13px;
+  color: #6b685e;
+}
+
+/* ---------- botones ---------- */
+
+.boton {
+  display: inline-block;
+  padding: 12px 26px;
+  border: 2px solid #237a30;
+  border-radius: 30px;
+  background-color: #237a30;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: bold;
+  text-decoration: none;
+  transition: all 0.3s;
+}
+
+.boton:hover {
+  background-color: #b84a00;
+  border-color: #b84a00;
+  color: #ffffff;
+  box-shadow: 0px 12px 30px #f1d5aa;
+}
+
+.boton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* el boton blanco, pa lo que no es la accion principal */
+.boton-blanco {
+  background-color: #ffffff;
+  border-color: #ddd4c3;
+  color: #5b5a52;
+  font-weight: normal;
+}
+
+.boton-blanco:hover {
+  background-color: #ffffff;
+  border-color: #b84a00;
+  color: #b84a00;
+  box-shadow: none;
+}
+
+/* los botoncitos chiquitos de editar y borrar */
+.boton-chico {
+  padding: 6px 14px;
+  border: 1px solid #ddd4c3;
+  border-radius: 20px;
+  background-color: #ffffff;
+  font-size: 13px;
+  color: #5b5a52;
+  text-decoration: none;
+  transition: all 0.3s;
+}
+
+.boton-chico:hover {
+  border-color: #b84a00;
+  color: #b84a00;
+}
+
+.boton-chico.peligro {
+  border-color: #b3261e;
+  color: #b3261e;
+}
+
+.boton-chico.peligro:hover {
+  background-color: #b3261e;
+  color: #ffffff;
+}
+
+.link-cuenta {
+  color: #b84a00;
+  font-weight: 600;
+}
+
+/* ---------- el resumen del panel ---------- */
+
+.cuadrito {
+  height: 100%;
+  padding: 24px;
+  background-color: #ffffff;
+  border: 1px solid #ddd4c3;
+  border-radius: 16px;
+  text-decoration: none;
+  color: #1c1e1a;
+  display: block;
+  transition: all 0.3s;
+}
+
+.cuadrito:hover {
+  border-color: #b84a00;
+  transform: translateY(-4px);
+  color: #1c1e1a;
+}
+
+.cuadrito i {
+  font-size: 26px;
+  color: #237a30;
+}
+
+/* los numeros van en anton porque la letra pricedown no trae numeros (salian cuadritos) */
+.cuadrito .numero {
+  margin-top: 12px;
+  font-family: Anton, Impact, sans-serif;
+  font-size: 48px;
+  color: #b84a00;
+}
+
+.cuadrito .nombre-cuadrito {
+  font-family: "Space Mono", monospace;
+  font-size: 13px;
+  color: #5b5a52;
+}
+
+/* ---------- las tarjetas de las publicaciones ---------- */
+
+.tarjeta {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: #ffffff;
+  border: 1px solid #ddd4c3;
+  border-radius: 16px;
+  overflow: hidden;
+  animation: entrar 0.5s;
+  position: relative;
+}
+
+/* la imagen siempre del mismo alto, el object-fit cover la recorta pa que no se aplaste */
+.tarjeta-imagen {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+}
+
+.tarjeta-cuerpo {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-grow: 1;
+}
+
+.tarjeta-titulo {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1c1e1a;
+}
+
+.tarjeta-datos {
+  font-family: "Space Mono", monospace;
+  font-size: 12px;
+  color: #6b685e;
+}
+
+.personaje {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 10px;
+  background-color: #f1d5aa;
+  color: #1c1e1a;
+  font-family: "Space Mono", monospace;
+  font-size: 12px;
+}
+
+/* el texto con formato que viene del editor */
+.contenido-rico {
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.contenido-rico p,
+.contenido-rico ul,
+.contenido-rico ol,
+.contenido-rico blockquote {
+  margin-bottom: 10px;
+}
+
+.contenido-rico ul,
+.contenido-rico ol {
+  padding-left: 22px;
+}
+
+.contenido-rico blockquote {
+  padding-left: 14px;
+  border-left: 3px solid #b84a00;
+  color: #5b5a52;
+}
+
+.contenido-rico a {
+  color: #b84a00;
+}
+
+/* en el panel el texto se corta pa que todas las tarjetas midan parecido */
+.contenido-corto {
+  max-height: 120px;
+  overflow: hidden;
+}
+
+.tarjeta-botones {
+  margin-top: auto;
+  padding-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vacio {
+  padding: 24px;
+  border: 2px dashed #ddd4c3;
+  border-radius: 12px;
+  text-align: center;
+  font-family: "Space Mono", monospace;
+  font-size: 13px;
+  color: #6b685e;
+}
+
+/* ---------- tablas (usuarios y mensajes) ---------- */
+
+.tabla {
+  margin-bottom: 0px;
+  font-size: 14px;
+}
+
+.tabla th {
+  font-family: "Space Mono", monospace;
+  font-size: 12px;
+  font-weight: normal;
+  color: #237a30;
+  white-space: nowrap;
+}
+
+.tabla td {
+  vertical-align: middle;
+}
+
+.tabla .form-select {
+  padding: 6px 30px 6px 12px;
+  font-size: 14px;
+  min-width: 120px;
+}
+
+/* ---------- el modal del formulario ---------- */
+
+.modal-content {
+  border-radius: 16px;
+  border: none;
+  border-left: 4px solid #237a30;
+}
+
+.modal-title {
+  font-family: "Pricedown Bl", Anton, Impact, sans-serif;
+  font-size: 32px;
+  color: #b84a00;
+  letter-spacing: 1px;
+}
+
+/* la vista previa de la imagen que vas a subir */
+.vista-previa {
+  max-width: 100%;
+  max-height: 180px;
+  margin-top: 10px;
+  border-radius: 12px;
+  border: 1px solid #ddd4c3;
+}
+
+/* el editor summernote con los colores de la pagina */
+.note-editor.note-frame {
+  border: 2px solid #ddd4c3;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.note-editor.note-frame.is-invalid-editor {
+  border-color: #dc3545;
+}
+
+.note-toolbar {
+  background-color: #f5efe3;
+}
+
+.pie {
+  margin-top: 64px;
+  text-align: center;
+  font-family: "Space Mono", monospace;
+  font-size: 13px;
+  color: #6b685e;
+}
+
+/* en tablet achico tantito el titulo */
+@media (max-width: 991px) {
+  .titulo {
+    font-size: 60px;
+  }
+}
+
+/* en el cel achico letras y espacios */
+@media (max-width: 576px) {
+  .contenedor {
+    padding-top: 32px;
+    padding-bottom: 32px;
+  }
+  .titulo {
+    font-size: 44px;
+  }
+  .subtitulo {
+    font-size: 32px;
+  }
+  .caja {
+    padding: 22px;
+  }
+  .boton {
+    width: 100%;
+    text-align: center;
+  }
+}

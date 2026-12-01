@@ -1,0 +1,12 @@
+# aqui caen las imagenes y pdfs que suben los usuarios
+# por si alguien logra colar un archivo de codigo, aqui NO se ejecuta nada de php ni scripts
+<FilesMatch "\.(php|phtml|phar|php\d|pl|py|cgi|sh|asp|aspx|js|html?|svg)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Deny from all
+  </IfModule>
+</FilesMatch>
+# que no se vea la lista de archivos de la carpeta
+Options -Indexes

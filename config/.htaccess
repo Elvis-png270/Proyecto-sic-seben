@@ -1,0 +1,8 @@
+# nadie puede abrir esta carpeta desde el navegador, nomas los php de la api la usan por dentro
+# van las dos formas porque cada servidor entiende una (xampp la de arriba, algunos hostings la de abajo)
+<IfModule mod_authz_core.c>
+  Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+  Deny from all
+</IfModule>

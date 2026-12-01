@@ -1,0 +1,2739 @@
+{
+  "info": {
+    "name": "GTA V · API (CRUD con PHP + MySQL)",
+    "description": "Pruebas de la API de la página de GTA V. Se corren en orden (Run collection en Postman, o npm test con Newman).\n\nAntes de correrla: prende Apache y MySQL en XAMPP y escoge el entorno 'GTA V local'.\nLos archivos que se suben están en postman/archivos: en Postman pon esa carpeta (postman) como Working Directory en Settings > General.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Autenticación y sesiones",
+      "item": [
+        {
+          "name": "Login con contraseña mala",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/login.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "login.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{admin_correo}}\",\n  \"clave\": \"noesesta123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 401\", function () { pm.response.to.have.status(401) })",
+                  "pm.test(\"Contesta JSON\", function () { pm.response.to.be.json })",
+                  "pm.test(\"No da pistas de si el correo existe\", function () { pm.expect(pm.response.json().error).to.eql(\"Correo o contraseña incorrectos.\") })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login con inyección SQL",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/login.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "login.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"' OR 1=1 -- \",\n  \"clave\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 400\", function () { pm.response.to.have.status(400) })",
+                  "pm.test(\"No deja entrar\", function () { pm.expect(pm.response.json().ok).to.eql(false) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ruta privada sin sesión",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "usuarios.php"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 401\", function () { pm.response.to.have.status(401) })",
+                  "pm.test(\"Pide iniciar sesión\", function () { pm.expect(pm.response.json().error).to.include(\"iniciar sesión\") })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/login.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "login.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{admin_correo}}\",\n  \"clave\": \"{{admin_clave}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })",
+                  "pm.test(\"Contesta JSON\", function () { pm.response.to.be.json })",
+                  "const datos = pm.response.json()",
+                  "pm.test(\"Es admin\", function () { pm.expect(datos.usuario.rol).to.eql(\"admin\") })",
+                  "pm.test(\"Regresa token CSRF\", function () { pm.expect(datos.csrf).to.have.lengthOf(64) })",
+                  "pm.test(\"No regresa la contraseña\", function () { pm.expect(JSON.stringify(datos)).to.not.include(\"$2y$\") })",
+                  "pm.collectionVariables.set(\"csrf\", datos.csrf)"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "¿Quién está conectado?",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/sesion.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "sesion.php"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })",
+                  "pm.test(\"Sesión abierta como admin\", function () { const d = pm.response.json(); pm.expect(d.conectado).to.eql(true); pm.expect(d.usuario.rol).to.eql(\"admin\") })"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. CRUD de publicaciones (admin)",
+      "item": [
+        {
+          "name": "Crear sin token CSRF",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/publicaciones.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publicaciones.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "titulo",
+                  "value": "Sin token",
+                  "type": "text"
+                },
+                {
+                  "key": "personaje",
+                  "value": "Michael",
+                  "type": "text"
+                },
+                {
+                  "key": "contenido",
+                  "value": "<p>Guía rápida para conseguir el <b>Golpe del Banco Pacific</b> con Michael:</p><ul><li>Escoge a Paige</li><li>Usa la ruta del tren</li></ul>",
+                  "type": "text"
+                },
+                {
+                  "key": "imagen",
+                  "type": "file",
+                  "src": "archivos/prueba.jpg"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 403\", function () { pm.response.to.have.status(403) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear con datos inválidos",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/publicaciones.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publicaciones.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "titulo",
+                  "value": "Hey",
+                  "type": "text"
+                },
+                {
+                  "key": "personaje",
+                  "value": "CJ",
+                  "type": "text"
+                },
+                {
+                  "key": "contenido",
+                  "value": "<p>corto</p>",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 400\", function () { pm.response.to.have.status(400) })",
+                  "const error = pm.response.json().error",
+                  "pm.test(\"Avisa del título\", function () { pm.expect(error).to.include(\"título\") })",
+                  "pm.test(\"Avisa del personaje\", function () { pm.expect(error).to.include(\"personaje\") })",
+                  "pm.test(\"Avisa del contenido\", function () { pm.expect(error).to.include(\"contenido\") })",
+                  "pm.test(\"Avisa de la imagen\", function () { pm.expect(error).to.include(\"imagen\") })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear con archivo falso (php disfrazado de .jpg)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/publicaciones.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publicaciones.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "titulo",
+                  "value": "Imagen falsa",
+                  "type": "text"
+                },
+                {
+                  "key": "personaje",
+                  "value": "Trevor",
+                  "type": "text"
+                },
+                {
+                  "key": "contenido",
+                  "value": "<p>Guía rápida para conseguir el <b>Golpe del Banco Pacific</b> con Michael:</p><ul><li>Escoge a Paige</li><li>Usa la ruta del tren</li></ul>",
+                  "type": "text"
+                },
+                {
+                  "key": "imagen",
+                  "type": "file",
+                  "src": "archivos/no_es_imagen.jpg"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 400\", function () { pm.response.to.have.status(400) })",
+                  "pm.test(\"Rechaza el archivo\", function () { pm.expect(pm.response.json().error).to.include(\"JPG, PNG o WEBP\") })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear con un PDF en lugar de imagen",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/publicaciones.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publicaciones.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "titulo",
+                  "value": "PDF como imagen",
+                  "type": "text"
+                },
+                {
+                  "key": "personaje",
+                  "value": "Trevor",
+                  "type": "text"
+                },
+                {
+                  "key": "contenido",
+                  "value": "<p>Guía rápida para conseguir el <b>Golpe del Banco Pacific</b> con Michael:</p><ul><li>Escoge a Paige</li><li>Usa la ruta del tren</li></ul>",
+                  "type": "text"
+                },
+                {
+                  "key": "imagen",
+                  "type": "file",
+                  "src": "archivos/prueba.pdf"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 400\", function () { pm.response.to.have.status(400) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CREATE · Crear publicación con imagen y PDF",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/publicaciones.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publicaciones.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "titulo",
+                  "value": "El golpe del Pacific Standard",
+                  "type": "text"
+                },
+                {
+                  "key": "personaje",
+                  "value": "Michael",
+                  "type": "text"
+                },
+                {
+                  "key": "contenido",
+                  "value": "<p>Guía rápida para conseguir el <b>Golpe del Banco Pacific</b> con Michael:</p><ul><li>Escoge a Paige</li><li>Usa la ruta del tren</li></ul><script>alert(\"xss\")</script><p onclick=\"robar()\">Click aquí</p><a href=\"javascript:alert(1)\">link malo</a>",
+                  "type": "text"
+                },
+                {
+                  "key": "imagen",
+                  "type": "file",
+                  "src": "archivos/prueba.jpg"
+                },
+                {
+                  "key": "pdf",
+                  "type": "file",
+                  "src": "archivos/prueba.pdf"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 201\", function () { pm.response.to.have.status(201) })",
+                  "const datos = pm.response.json()",
+                  "pm.test(\"Regresa el id\", function () { pm.expect(datos.id).to.be.a(\"number\") })",
+                  "pm.collectionVariables.set(\"pub_id\", datos.id)"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "READ · Leer todas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/publicaciones.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publicaciones.php"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })",
+                  "pm.test(\"Sale la que creé\", function () { const ids = pm.response.json().publicaciones.map(function (p) { return p.id }); pm.expect(ids).to.include(pm.collectionVariables.get(\"pub_id\")) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "READ · Leer una",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/publicaciones.php?id={{pub_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publicaciones.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{pub_id}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })",
+                  "const p = pm.response.json().publicacion",
+                  "pm.test(\"Guardó el texto con formato\", function () { pm.expect(p.contenido).to.include(\"<b>Golpe del Banco Pacific</b>\"); pm.expect(p.contenido).to.include(\"<li>\") })",
+                  "pm.test(\"Le quitó el <script>, el onclick y el javascript:\", function () { pm.expect(p.contenido).to.not.include(\"<script\"); pm.expect(p.contenido).to.not.include(\"onclick\"); pm.expect(p.contenido).to.not.include(\"javascript:\") })",
+                  "pm.test(\"Guardó la ruta de la imagen y del PDF\", function () { pm.expect(p.imagen).to.match(/^subidas\\/imagenes\\/[0-9a-f]{32}\\.jpg$/); pm.expect(p.pdf).to.match(/^subidas\\/pdfs\\/[0-9a-f]{32}\\.pdf$/) })",
+                  "pm.test(\"El admin la puede editar\", function () { pm.expect(p.puede_editar).to.eql(true) })",
+                  "pm.collectionVariables.set(\"pub_imagen\", p.imagen)",
+                  "pm.collectionVariables.set(\"pub_pdf\", p.pdf)"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "La imagen subida sí existe en el servidor",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/{{pub_imagen}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "{{pub_imagen}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })",
+                  "pm.test(\"Es una imagen\", function () { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"image/jpeg\") })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "El PDF subido sí existe en el servidor",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/{{pub_pdf}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "{{pub_pdf}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })",
+                  "pm.test(\"Es un PDF\", function () { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\") })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "UPDATE · Editar publicación",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/publicaciones.php?id={{pub_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publicaciones.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{pub_id}}"
+                }
+              ]
+            },
+            "description": "Se manda por POST con _metodo=PUT porque PHP no lee archivos que llegan por PUT.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "_metodo",
+                  "value": "PUT",
+                  "type": "text"
+                },
+                {
+                  "key": "titulo",
+                  "value": "El golpe del Pacific Standard (editado)",
+                  "type": "text"
+                },
+                {
+                  "key": "personaje",
+                  "value": "Franklin",
+                  "type": "text"
+                },
+                {
+                  "key": "contenido",
+                  "value": "<p>Ahora con <i>Franklin</i> manejando la moto, mucho más fácil.</p>",
+                  "type": "text"
+                },
+                {
+                  "key": "quitar_pdf",
+                  "value": "1",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "READ · Revisar que se editó",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/publicaciones.php?id={{pub_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publicaciones.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{pub_id}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })",
+                  "const p = pm.response.json().publicacion",
+                  "pm.test(\"Cambió el título y el personaje\", function () { pm.expect(p.titulo).to.include(\"(editado)\"); pm.expect(p.personaje).to.eql(\"Franklin\") })",
+                  "pm.test(\"Se quitó el PDF\", function () { pm.expect(p.pdf).to.eql(null) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "El PDF quitado ya no existe en el servidor",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/{{pub_pdf}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "{{pub_pdf}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 404\", function () { pm.response.to.have.status(404) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Leer una que no existe",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/publicaciones.php?id=999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publicaciones.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "999999"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 404\", function () { pm.response.to.have.status(404) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Método no permitido",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/publicaciones.php?id={{pub_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publicaciones.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{pub_id}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 405\", function () { pm.response.to.have.status(405) })"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Usuarios y mensajes (admin)",
+      "item": [
+        {
+          "name": "Listar usuarios",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "usuarios.php"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })",
+                  "pm.test(\"Trae usuarios sin contraseña\", function () { const u = pm.response.json().usuarios; pm.expect(u.length).to.be.above(0); pm.expect(u[0]).to.not.have.property(\"clave\") })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "El admin no se puede quitar su rol",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios.php?id=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "usuarios.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rol\": \"usuario\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 400\", function () { pm.response.to.have.status(400) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mensaje de contacto inválido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/guardar_mensaje.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "guardar_mensaje.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Yo\",\n  \"correo\": \"no-es-correo\",\n  \"personaje\": \"CJ\",\n  \"seccion\": \"Nada\",\n  \"terminado\": \"Tal vez\",\n  \"mensaje\": \"corto\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 400\", function () { pm.response.to.have.status(400) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CREATE · Mensaje de contacto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/guardar_mensaje.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "guardar_mensaje.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Lamar Davis\",\n  \"correo\": \"lamar@gta.test\",\n  \"personaje\": \"Lamar\",\n  \"seccion\": \"Soundtrack\",\n  \"terminado\": \"Sí\",\n  \"mensaje\": \"La radio de West Coast Classics está bien chida, ñero.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 201\", function () { pm.response.to.have.status(201) })",
+                  "pm.collectionVariables.set(\"mensaje_id\", pm.response.json().id)"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "READ · Mensajes públicos (sin correo)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/mensajes.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "mensajes.php"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })",
+                  "pm.test(\"No enseña correos\", function () { pm.expect(pm.response.text()).to.not.include(\"lamar@gta.test\") })",
+                  "pm.test(\"Guardó la ñ y los acentos\", function () { pm.expect(pm.response.text()).to.include(\"ñero\") })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "READ · Bandeja del admin (con correo)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/mensajes.php?todos=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "mensajes.php"
+              ],
+              "query": [
+                {
+                  "key": "todos",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })",
+                  "pm.test(\"Sí enseña correos\", function () { pm.expect(pm.response.text()).to.include(\"lamar@gta.test\") })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE · Borrar mensaje",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/mensajes.php?id={{mensaje_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "mensajes.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{mensaje_id}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cerrar sesión (admin)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/logout.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "logout.php"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ya no hay sesión",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/sesion.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "sesion.php"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })",
+                  "pm.test(\"Nadie conectado\", function () { pm.expect(pm.response.json().conectado).to.eql(false) })"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Usuario normal (control por roles)",
+      "item": [
+        {
+          "name": "Crear sin sesión",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/publicaciones.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publicaciones.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "titulo",
+                  "value": "Sin sesión",
+                  "type": "text"
+                },
+                {
+                  "key": "personaje",
+                  "value": "Chop",
+                  "type": "text"
+                },
+                {
+                  "key": "contenido",
+                  "value": "<p>Guía rápida para conseguir el <b>Golpe del Banco Pacific</b> con Michael:</p><ul><li>Escoge a Paige</li><li>Usa la ruta del tren</li></ul>",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 401\", function () { pm.response.to.have.status(401) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registro con contraseña débil",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/registro.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "registro.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Débil\",\n  \"correo\": \"debil@gta.test\",\n  \"clave\": \"12345678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 400\", function () { pm.response.to.have.status(400) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registro de cuenta nueva",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/registro.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "registro.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Trevor Prueba\",\n  \"correo\": \"{{correo_nuevo}}\",\n  \"clave\": \"{{usuario_clave}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 201\", function () { pm.response.to.have.status(201) })",
+                  "const d = pm.response.json()",
+                  "pm.test(\"Queda como usuario normal\", function () { pm.expect(d.usuario.rol).to.eql(\"usuario\") })",
+                  "pm.collectionVariables.set(\"csrf\", d.csrf)",
+                  "pm.collectionVariables.set(\"nuevo_id\", d.usuario.id)"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"correo_nuevo\", \"prueba\" + Date.now() + \"@gta.test\")"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registro con correo repetido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/registro.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "registro.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Trevor Otra Vez\",\n  \"correo\": \"{{correo_nuevo}}\",\n  \"clave\": \"{{usuario_clave}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 409\", function () { pm.response.to.have.status(409) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Usuario normal no ve usuarios",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "usuarios.php"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 403\", function () { pm.response.to.have.status(403) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Usuario normal no ve la bandeja",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/mensajes.php?todos=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "mensajes.php"
+              ],
+              "query": [
+                {
+                  "key": "todos",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 403\", function () { pm.response.to.have.status(403) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No puede editar publicación ajena",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/publicaciones.php?id={{pub_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publicaciones.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{pub_id}}"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "_metodo",
+                  "value": "PUT",
+                  "type": "text"
+                },
+                {
+                  "key": "titulo",
+                  "value": "Te la cambié jaja",
+                  "type": "text"
+                },
+                {
+                  "key": "personaje",
+                  "value": "Trevor",
+                  "type": "text"
+                },
+                {
+                  "key": "contenido",
+                  "value": "<p>Guía rápida para conseguir el <b>Golpe del Banco Pacific</b> con Michael:</p><ul><li>Escoge a Paige</li><li>Usa la ruta del tren</li></ul>",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 403\", function () { pm.response.to.have.status(403) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No puede borrar publicación ajena",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/publicaciones.php?id={{pub_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publicaciones.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{pub_id}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 403\", function () { pm.response.to.have.status(403) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CREATE · Crear su propia publicación",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/publicaciones.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publicaciones.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "titulo",
+                  "value": "Los mejores trucos de Trevor",
+                  "type": "text"
+                },
+                {
+                  "key": "personaje",
+                  "value": "Trevor",
+                  "type": "text"
+                },
+                {
+                  "key": "contenido",
+                  "value": "<p>Usa el <b>modo furia</b> cuando te rodeen, aguanta un buen de balazos.</p>",
+                  "type": "text"
+                },
+                {
+                  "key": "imagen",
+                  "type": "file",
+                  "src": "archivos/prueba.jpg"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 201\", function () { pm.response.to.have.status(201) })",
+                  "pm.collectionVariables.set(\"pub_usuario_id\", pm.response.json().id)"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "READ · Mis publicaciones",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/publicaciones.php?mias=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publicaciones.php"
+              ],
+              "query": [
+                {
+                  "key": "mias",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })",
+                  "pm.test(\"Nomas salen las suyas\", function () { const lista = pm.response.json().publicaciones; pm.expect(lista).to.have.lengthOf(1); pm.expect(lista[0].id).to.eql(pm.collectionVariables.get(\"pub_usuario_id\")) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE · Borrar su propia publicación",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/publicaciones.php?id={{pub_usuario_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publicaciones.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{pub_usuario_id}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cerrar sesión (usuario)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/logout.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "logout.php"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Limpieza (admin)",
+      "item": [
+        {
+          "name": "Login admin otra vez",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/login.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "login.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{admin_correo}}\",\n  \"clave\": \"{{admin_clave}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })",
+                  "pm.collectionVariables.set(\"csrf\", pm.response.json().csrf)"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "UPDATE · Hacer admin al usuario de prueba",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios.php?id={{nuevo_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "usuarios.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{nuevo_id}}"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rol\": \"admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "UPDATE · Editar nombre y correo",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios.php?id={{nuevo_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "usuarios.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{nuevo_id}}"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Trevor Philips\",\n  \"correo\": \"{{correo_editado}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"correo_editado\", \"editado\" + Date.now() + \"@gta.test\")"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "READ · Revisar que se editó el usuario",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "usuarios.php"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })",
+                  "pm.test(\"Cambió nombre y correo\", function () { const u = pm.response.json().usuarios.find(function (x) { return Number(x.id) === Number(pm.collectionVariables.get(\"nuevo_id\")) }); pm.expect(u.nombre).to.eql(\"Trevor Philips\"); pm.expect(u.correo).to.eql(pm.collectionVariables.get(\"correo_editado\")); pm.expect(u.rol).to.eql(\"admin\") })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar con un correo que ya existe",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios.php?id={{nuevo_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "usuarios.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{nuevo_id}}"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{admin_correo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 409\", function () { pm.response.to.have.status(409) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar con nombre muy corto",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios.php?id={{nuevo_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "usuarios.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{nuevo_id}}"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"T\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 400\", function () { pm.response.to.have.status(400) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "El admin sí puede editar su propio nombre",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios.php?id=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "usuarios.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "El admin no se puede borrar a sí mismo",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios.php?id=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "usuarios.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 400\", function () { pm.response.to.have.status(400) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rol inválido",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios.php?id={{nuevo_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "usuarios.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{nuevo_id}}"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rol\": \"jefe\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 400\", function () { pm.response.to.have.status(400) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE · Borrar usuario de prueba",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios.php?id={{nuevo_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "usuarios.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{nuevo_id}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE · Borrar publicación",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/publicaciones.php?id={{pub_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publicaciones.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{pub_id}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "La publicación ya no existe",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/publicaciones.php?id={{pub_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publicaciones.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{pub_id}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 404\", function () { pm.response.to.have.status(404) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "La imagen también se borró del servidor",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/{{pub_imagen}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "{{pub_imagen}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 404\", function () { pm.response.to.have.status(404) })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cerrar sesión",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/logout.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "logout.php"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 200\", function () { pm.response.to.have.status(200) })"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Bloqueo por contraseñas malas",
+      "description": "5 intentos malos a la misma cuenta la bloquean 15 minutos. El bloqueo está en la base (tabla intentos_login), así que borrar la cookie no sirve.",
+      "item": [
+        {
+          "name": "Intento malo 1 de 5",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/login.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "login.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correo_bloqueo}}\",\n  \"clave\": \"adivinando1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 401\", function () { pm.response.to.have.status(401) })"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"correo_bloqueo\", \"bloqueo\" + Date.now() + \"@gta.test\")"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Intento malo 2 de 5",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/login.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "login.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correo_bloqueo}}\",\n  \"clave\": \"adivinando2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 401\", function () { pm.response.to.have.status(401) })"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": []
+              }
+            }
+          ]
+        },
+        {
+          "name": "Intento malo 3 de 5",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/login.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "login.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correo_bloqueo}}\",\n  \"clave\": \"adivinando3\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 401\", function () { pm.response.to.have.status(401) })"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": []
+              }
+            }
+          ]
+        },
+        {
+          "name": "Intento malo 4 de 5",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/login.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "login.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correo_bloqueo}}\",\n  \"clave\": \"adivinando4\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 401\", function () { pm.response.to.have.status(401) })"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": []
+              }
+            }
+          ]
+        },
+        {
+          "name": "Intento malo 5 de 5",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/login.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "login.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correo_bloqueo}}\",\n  \"clave\": \"adivinando5\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 401\", function () { pm.response.to.have.status(401) })"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": []
+              }
+            }
+          ]
+        },
+        {
+          "name": "Intento 6: ya está bloqueado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/login.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "login.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correo_bloqueo}}\",\n  \"clave\": \"adivinando6\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 429\", function () { pm.response.to.have.status(429) })",
+                  "pm.test(\"Dice que espere\", function () { pm.expect(pm.response.json().error).to.include(\"15 minutos\") })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sigue bloqueado aunque borre la cookie",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/login.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "login.php"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correo_bloqueo}}\",\n  \"clave\": \"adivinando7\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Contesta 429\", function () { pm.response.to.have.status(429) })"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.cookies.jar().clear(pm.environment.get(\"base_url\"), function () {})"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "csrf",
+      "value": ""
+    },
+    {
+      "key": "pub_id",
+      "value": ""
+    },
+    {
+      "key": "pub_imagen",
+      "value": ""
+    },
+    {
+      "key": "pub_pdf",
+      "value": ""
+    },
+    {
+      "key": "pub_usuario_id",
+      "value": ""
+    },
+    {
+      "key": "nuevo_id",
+      "value": ""
+    },
+    {
+      "key": "correo_nuevo",
+      "value": ""
+    },
+    {
+      "key": "mensaje_id",
+      "value": ""
+    }
+  ]
+}

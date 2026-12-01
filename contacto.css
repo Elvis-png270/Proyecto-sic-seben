@@ -262,21 +262,10 @@ body {
   color: #6b685e;
 }
 
-.borrar {
-  margin-top: 16px;
-  padding: 8px 18px;
-  border: 1px solid #ddd4c3;
-  border-radius: 20px;
-  background-color: #ffffff;
-  font-family: "Space Mono", monospace;
-  font-size: 12px;
-  color: #6b685e;
-  transition: all 0.3s;
-}
-
-.borrar:hover {
-  border-color: #c0392b;
-  color: #c0392b;
+/* mientras se esta mandando el mensaje el js desactiva el boton, aqui se ve gris y con el cursor de espera */
+.enviar:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 .pie {

@@ -28,6 +28,8 @@
           <a href="quiz.html"><i class="fa-solid fa-circle-question"></i> Quiz</a>
           <a href="contacto.html" class="actual"><i class="fa-solid fa-envelope"></i> Contacto</a>
           <a href="nosotros.html"><i class="fa-solid fa-user"></i> Nosotros</a>
+          <a href="comunidad.php"><i class="fa-solid fa-users"></i> Comunidad</a>
+          <a href="login.php"><i class="fa-solid fa-right-to-bracket"></i> Entrar</a>
         </nav>
       </header>
 
@@ -35,7 +37,7 @@
         <section class="encabezado">
           <p class="eyebrow">GRAND THEFT AUTO V · CONTACTO</p>
           <h1 class="titulo">Échame un grito.</h1>
-          <p class="intro">¿Qué te pareció la página? ¿Le falta algo? Llena el formulario y deja tu opinión. Los mensajes se guardan en tu navegador y salen aquí al lado.</p>
+          <p class="intro">¿Qué te pareció la página? ¿Le falta algo? Llena el formulario y deja tu opinión. Los mensajes se guardan en la base de datos y salen aquí al lado para que todos los vean.</p>
         </section>
 
         <!-- en compu el formulario va a la izquierda (7 de 12) y los mensajes a la derecha (5 de 12) -->
@@ -123,7 +125,7 @@
                 <div class="col-12">
                   <div class="form-check">
                     <input class="form-check-input" type="checkbox" id="acepto" required>
-                    <label class="form-check-label" for="acepto">Acepto que mi mensaje se guarde en este navegador</label>
+                    <label class="form-check-label" for="acepto">Acepto que mi nombre y mi mensaje se publiquen en esta página (el correo no se publica)</label>
                     <div class="invalid-feedback">Tienes que aceptar pa poder enviar.</div>
                   </div>
                 </div>
@@ -138,14 +140,14 @@
             </form>
           </div>
 
-          <!-- aqui salen los mensajes que ya mandaste, los saca el js del localStorage -->
+          <!-- aqui salen los ultimos mensajes, el js se los pide al php (api/mensajes.php) y el php los saca de la base de datos -->
+          <!-- ya no hay boton de borrar porque los mensajes son de todos, si cualquiera pudiera borrarlos se acababan -->
           <aside class="col-12 col-lg-5" data-aos="fade-up">
             <div class="mensajes">
               <p class="eyebrow">LO QUE HAN DICHO</p>
               <h2 class="subtitulo">Mensajes</h2>
-              <p class="vacio" id="vacio">Todavía no hay mensajes, ¡sé el primero!</p>
+              <p class="vacio" id="vacio">Cargando mensajes...</p>
               <div id="lista-mensajes"></div>
-              <button class="borrar" id="borrar"><i class="fa-solid fa-trash"></i> Borrar mensajes</button>
             </div>
           </aside>
         </section>
