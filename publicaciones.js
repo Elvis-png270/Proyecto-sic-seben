@@ -229,7 +229,6 @@ formulario.addEventListener("submit", function (evento) {
   let url = "api/publicaciones.php"
   if (editando !== null) {
     url = url + "?id=" + editando
-    datos.append("_metodo", "PUT")
     if (document.getElementById("quitar-pdf").checked) {
       datos.append("quitar_pdf", "1")
     }

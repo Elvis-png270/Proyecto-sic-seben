@@ -5,10 +5,9 @@
 // le aviso al navegador que lo que le voy a regresar es json
 header("Content-Type: application/json; charset=utf-8");
 
-// las funciones de siempre (que no salgan pantallazos de error si algo truena)
+// las funciones de siempre
 define("ES_API", true);
 require __DIR__ . "/../config/funciones.php";
-api_sin_pantallazos();
 
 // nomas acepto POST, que es como se mandan datos pa guardar
 // el 405 es el codigo de "metodo no permitido"

@@ -5,8 +5,7 @@ require __DIR__ . "/config/funciones.php";
 require __DIR__ . "/config/conexion.php";
 require __DIR__ . "/config/sesion.php";
 
-$yo = pagina_privada($conexion);
-$csrf = $_SESSION["csrf"];
+$yo = pagina_privada();
 
 $titulo = "Publicaciones";
 $actual = "publicaciones.php";

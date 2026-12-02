@@ -18,7 +18,8 @@
     <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/lang/summernote-es-ES.min.js"></script>
     <?php endif; ?>
     <?php foreach ($scripts ?? [] as $script): ?>
-    <script src="<?= e($script) ?>"></script>
+    <!-- el ?v= es la fecha en que cambio el archivo, asi el navegador baja el nuevo y no usa el viejo guardado -->
+    <script src="<?= e($script) ?>?v=<?= filemtime(__DIR__ . "/../" . $script) ?>"></script>
     <?php endforeach; ?>
   </body>
 </html>

@@ -4,8 +4,7 @@ require __DIR__ . "/config/funciones.php";
 require __DIR__ . "/config/conexion.php";
 require __DIR__ . "/config/sesion.php";
 
-$yo = pagina_privada($conexion, "admin");
-$csrf = $_SESSION["csrf"];
+$yo = pagina_privada("admin");
 
 $titulo = "Mensajes";
 $actual = "bandeja.php";

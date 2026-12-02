@@ -7,5 +7,3 @@ subidas/pdfs/*
 !subidas/imagenes/.gitkeep
 !subidas/pdfs/.gitkeep
 
-# las librerias de node se bajan con npm install, no se suben
-node_modules/

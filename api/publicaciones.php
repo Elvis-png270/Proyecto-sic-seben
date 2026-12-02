@@ -5,75 +5,74 @@
 // GET    api/publicaciones.php?mias=1     -> nomas las mias (con sesion)
 // GET    api/publicaciones.php?id=5       -> una sola
 // POST   api/publicaciones.php            -> crear (form-data con imagen y pdf, con sesion)
-// POST   api/publicaciones.php?id=5  + _metodo=PUT  -> editar (dueño o admin)
+// POST   api/publicaciones.php?id=5       -> editar (dueño o admin)
 // DELETE api/publicaciones.php?id=5       -> borrar (dueño o admin)
 //
-// pa editar uso POST con _metodo=PUT porque php no lee archivos que vengan por PUT de verdad
+// pa editar uso POST (y no PUT) porque php nomas sabe leer archivos que lleguen por POST
 
 define("ES_API", true);
 require __DIR__ . "/../config/funciones.php";
-api_sin_pantallazos();
 require __DIR__ . "/../config/conexion.php";
 require __DIR__ . "/../config/sesion.php";
 
 $metodo = $_SERVER["REQUEST_METHOD"];
-if ($metodo === "POST" && ($_POST["_metodo"] ?? "") === "PUT") {
-  $metodo = "PUT";
-}
+// si viene un id en la url lo convierto a numero, si no es 0
 $id = isset($_GET["id"]) ? (int) $_GET["id"] : 0;
 
-// si mandan archivos mas pesados que el limite de php, php tira todo y $_POST llega vacio
-if ($metodo === "POST" && empty($_POST) && empty($_FILES) && (int) ($_SERVER["CONTENT_LENGTH"] ?? 0) > 0) {
-  responder(413, ["ok" => false, "error" => "Los archivos pesan demasiado."]);
-}
-
-// la consulta base pa leer, con el JOIN saco tambien el nombre del que la escribio
+// la consulta pa leer, con el JOIN saco tambien el nombre del que la escribio
 $SELECT = "SELECT p.id, p.usuario_id, p.titulo, p.personaje, p.contenido, p.imagen, p.pdf,
                   DATE_FORMAT(p.fecha, '%d/%m/%Y') AS fecha, u.nombre AS autor
            FROM publicaciones p
            JOIN usuarios u ON u.id = p.usuario_id";
 
-// busca una publicacion por id, regresa null si no existe
+// busca una publicacion por id, regresa false si no existe
 function buscar_publicacion($conexion, $id) {
   global $SELECT;
   $consulta = $conexion->prepare("$SELECT WHERE p.id = :id");
   $consulta->execute([":id" => $id]);
-  $fila = $consulta->fetch();
-  return $fila ?: null;
+  return $consulta->fetch();
 }
 
 // el dueño de la publicacion o un admin la pueden editar o borrar, los demas no
 function puede_editar($usuario, $publicacion) {
-  return $usuario && ($usuario["rol"] === "admin" || $usuario["id"] === (int) $publicacion["usuario_id"]);
+  if (!$usuario) {
+    return false;
+  }
+  return $usuario["rol"] == "admin" || $usuario["id"] == $publicacion["usuario_id"];
 }
 
-// revisa los campos de texto del formulario, regresa los datos limpios y la lista de errores
-function validar_publicacion() {
+// revisa los campos del formulario y regresa la lista de errores
+function validar_publicacion($titulo, $personaje, $contenido) {
   global $PERSONAJES;
-  $titulo = trim($_POST["titulo"] ?? "");
-  $personaje = trim($_POST["personaje"] ?? "");
-  $contenido = limpiar_html($_POST["contenido"] ?? "");
-  // pa contar las letras le quito las etiquetas, si no un <p></p> vacio contaria como texto
-  $letras = mb_strlen(trim(html_entity_decode(strip_tags($contenido), ENT_QUOTES, "UTF-8")));
-
   $errores = [];
   if (mb_strlen($titulo) < 5 || mb_strlen($titulo) > 100) {
     $errores[] = "El título debe tener entre 5 y 100 letras.";
   }
-  if (!in_array($personaje, $PERSONAJES, true)) {
+  if (!in_array($personaje, $PERSONAJES)) {
     $errores[] = "Escoge un personaje de la lista.";
   }
-  if ($letras < 20 || $letras > 5000 || strlen($contenido) > 60000) {
-    $errores[] = "El contenido debe tener entre 20 y 5000 letras.";
+  // pa contar las letras le quito las etiquetas, si no un <p></p> vacio contaria como texto
+  if (mb_strlen(trim(strip_tags($contenido))) < 20) {
+    $errores[] = "El contenido debe tener al menos 20 letras.";
   }
-  return [["titulo" => $titulo, "personaje" => $personaje, "contenido" => $contenido], $errores];
+  // reviso los archivos (si mandaron)
+  $error = revisar_archivo("imagen", "imagen");
+  if ($error != "") {
+    $errores[] = $error;
+  }
+  $error = revisar_archivo("pdf", "pdf");
+  if ($error != "") {
+    $errores[] = $error;
+  }
+  return $errores;
 }
 
-// ---------- LEER (READ) ----------
-if ($metodo === "GET") {
-  $usuario = usuario_actual($conexion);
+$usuario = usuario_actual();
 
+// ---------- LEER (READ) ----------
+if ($metodo == "GET") {
   try {
+    // una sola
     if ($id > 0) {
       $publicacion = buscar_publicacion($conexion, $id);
       if (!$publicacion) {
@@ -83,10 +82,9 @@ if ($metodo === "GET") {
       responder(200, ["ok" => true, "publicacion" => $publicacion]);
     }
 
+    // las mias o todas
     if (isset($_GET["mias"])) {
-      if (!$usuario) {
-        responder(401, ["ok" => false, "error" => "Tienes que iniciar sesión."]);
-      }
+      api_privada();
       $consulta = $conexion->prepare("$SELECT WHERE p.usuario_id = :id ORDER BY p.id DESC");
       $consulta->execute([":id" => $usuario["id"]]);
     } else {
@@ -94,7 +92,6 @@ if ($metodo === "GET") {
     }
     $lista = $consulta->fetchAll();
   } catch (PDOException $e) {
-    error_log($e->getMessage());
     responder(500, ["ok" => false, "error" => "No se pudieron leer las publicaciones."]);
   }
 
@@ -106,36 +103,26 @@ if ($metodo === "GET") {
 }
 
 // ---------- CREAR (CREATE) ----------
-if ($metodo === "POST") {
-  $usuario = api_privada($conexion);
-  revisar_csrf();
+if ($metodo == "POST" && $id == 0) {
+  api_privada();
 
-  [$datos, $errores] = validar_publicacion();
+  $titulo = trim($_POST["titulo"] ?? "");
+  $personaje = trim($_POST["personaje"] ?? "");
+  $contenido = limpiar_html($_POST["contenido"] ?? "");
 
-  // la imagen es obligatoria al crear, el pdf no
-  if (!isset($_FILES["imagen"]) || $_FILES["imagen"]["error"] === UPLOAD_ERR_NO_FILE) {
+  $errores = validar_publicacion($titulo, $personaje, $contenido);
+  // al crear la imagen es obligatoria, el pdf no
+  if (!isset($_FILES["imagen"]) || $_FILES["imagen"]["error"] == UPLOAD_ERR_NO_FILE) {
     $errores[] = "Sube una imagen.";
-  } else {
-    $error = revisar_archivo("imagen", "imagen");
-    if ($error) {
-      $errores[] = $error;
-    }
   }
-  $error = revisar_archivo("pdf", "pdf");
-  if ($error) {
-    $errores[] = $error;
-  }
-
   if (count($errores) > 0) {
     responder(400, ["ok" => false, "error" => implode(" ", $errores)]);
   }
 
-  // hasta aqui todo esta bien, ahora si guardo los archivos y luego el registro
-  $imagen = null;
-  $pdf = null;
   try {
-    $imagen = mover_archivo("imagen", "imagen");
-    $pdf = mover_archivo("pdf", "pdf");
+    // primero guardo los archivos en la carpeta y luego su ruta en la base
+    $imagen = guardar_archivo("imagen", "imagenes");
+    $pdf = guardar_archivo("pdf", "pdfs");
 
     $consulta = $conexion->prepare(
       "INSERT INTO publicaciones (usuario_id, titulo, personaje, contenido, imagen, pdf)
@@ -143,17 +130,13 @@ if ($metodo === "POST") {
     );
     $consulta->execute([
       ":usuario" => $usuario["id"],
-      ":titulo" => $datos["titulo"],
-      ":personaje" => $datos["personaje"],
-      ":contenido" => $datos["contenido"],
+      ":titulo" => $titulo,
+      ":personaje" => $personaje,
+      ":contenido" => $contenido,
       ":imagen" => $imagen,
       ":pdf" => $pdf
     ]);
-  } catch (Throwable $e) {
-    // si fallo la base, borro los archivos que ya habia guardado pa que no se queden de basura
-    error_log($e->getMessage());
-    borrar_archivo($imagen);
-    borrar_archivo($pdf);
+  } catch (PDOException $e) {
     responder(500, ["ok" => false, "error" => "No se pudo guardar la publicación."]);
   }
 
@@ -161,11 +144,10 @@ if ($metodo === "POST") {
 }
 
 // ---------- EDITAR (UPDATE) ----------
-if ($metodo === "PUT") {
-  $usuario = api_privada($conexion);
-  revisar_csrf();
+if ($metodo == "POST" && $id > 0) {
+  api_privada();
 
-  $publicacion = $id > 0 ? buscar_publicacion($conexion, $id) : null;
+  $publicacion = buscar_publicacion($conexion, $id);
   if (!$publicacion) {
     responder(404, ["ok" => false, "error" => "Esa publicación no existe."]);
   }
@@ -173,63 +155,62 @@ if ($metodo === "PUT") {
     responder(403, ["ok" => false, "error" => "Solo puedes editar tus propias publicaciones."]);
   }
 
-  [$datos, $errores] = validar_publicacion();
+  $titulo = trim($_POST["titulo"] ?? "");
+  $personaje = trim($_POST["personaje"] ?? "");
+  $contenido = limpiar_html($_POST["contenido"] ?? "");
+
   // al editar los archivos son opcionales, si no mandan uno nuevo se queda el que estaba
-  foreach (["imagen", "pdf"] as $campo) {
-    $error = revisar_archivo($campo, $campo);
-    if ($error) {
-      $errores[] = $error;
-    }
-  }
+  $errores = validar_publicacion($titulo, $personaje, $contenido);
   if (count($errores) > 0) {
     responder(400, ["ok" => false, "error" => implode(" ", $errores)]);
   }
 
-  $imagen_nueva = null;
-  $pdf_nuevo = null;
-  try {
-    $imagen_nueva = mover_archivo("imagen", "imagen");
-    $pdf_nuevo = mover_archivo("pdf", "pdf");
-    // si marcaron "quitar pdf" y no subieron otro, el pdf se queda vacio
-    $quitar_pdf = ($_POST["quitar_pdf"] ?? "") === "1" && !$pdf_nuevo;
+  $imagen = $publicacion["imagen"];
+  $pdf = $publicacion["pdf"];
 
+  // si subieron imagen nueva borro la vieja
+  $imagen_nueva = guardar_archivo("imagen", "imagenes");
+  if ($imagen_nueva) {
+    borrar_archivo($imagen);
+    $imagen = $imagen_nueva;
+  }
+  // lo mismo con el pdf
+  $pdf_nuevo = guardar_archivo("pdf", "pdfs");
+  if ($pdf_nuevo) {
+    borrar_archivo($pdf);
+    $pdf = $pdf_nuevo;
+  } else if (($_POST["quitar_pdf"] ?? "") == "1") {
+    // si marcaron "quitar pdf" y no subieron otro, el pdf se queda vacio
+    borrar_archivo($pdf);
+    $pdf = null;
+  }
+
+  try {
     $consulta = $conexion->prepare(
       "UPDATE publicaciones
        SET titulo = :titulo, personaje = :personaje, contenido = :contenido, imagen = :imagen, pdf = :pdf
        WHERE id = :id"
     );
     $consulta->execute([
-      ":titulo" => $datos["titulo"],
-      ":personaje" => $datos["personaje"],
-      ":contenido" => $datos["contenido"],
-      ":imagen" => $imagen_nueva ?? $publicacion["imagen"],
-      ":pdf" => $quitar_pdf ? null : ($pdf_nuevo ?? $publicacion["pdf"]),
+      ":titulo" => $titulo,
+      ":personaje" => $personaje,
+      ":contenido" => $contenido,
+      ":imagen" => $imagen,
+      ":pdf" => $pdf,
       ":id" => $id
     ]);
-  } catch (Throwable $e) {
-    error_log($e->getMessage());
-    borrar_archivo($imagen_nueva);
-    borrar_archivo($pdf_nuevo);
+  } catch (PDOException $e) {
     responder(500, ["ok" => false, "error" => "No se pudo editar la publicación."]);
-  }
-
-  // ya que se guardo, borro los archivos viejos que se cambiaron
-  if ($imagen_nueva) {
-    borrar_archivo($publicacion["imagen"]);
-  }
-  if ($pdf_nuevo || $quitar_pdf) {
-    borrar_archivo($publicacion["pdf"]);
   }
 
   responder(200, ["ok" => true, "mensaje" => "Publicación actualizada."]);
 }
 
 // ---------- BORRAR (DELETE) ----------
-if ($metodo === "DELETE") {
-  $usuario = api_privada($conexion);
-  revisar_csrf();
+if ($metodo == "DELETE") {
+  api_privada();
 
-  $publicacion = $id > 0 ? buscar_publicacion($conexion, $id) : null;
+  $publicacion = buscar_publicacion($conexion, $id);
   if (!$publicacion) {
     responder(404, ["ok" => false, "error" => "Esa publicación no existe."]);
   }
@@ -241,7 +222,6 @@ if ($metodo === "DELETE") {
     $consulta = $conexion->prepare("DELETE FROM publicaciones WHERE id = :id");
     $consulta->execute([":id" => $id]);
   } catch (PDOException $e) {
-    error_log($e->getMessage());
     responder(500, ["ok" => false, "error" => "No se pudo borrar la publicación."]);
   }
 
@@ -252,5 +232,5 @@ if ($metodo === "DELETE") {
   responder(200, ["ok" => true, "mensaje" => "Publicación borrada."]);
 }
 
-// cualquier otro metodo (PATCH, etc) no se vale
+// cualquier otro metodo (PUT, PATCH, etc) no se vale
 responder(405, ["ok" => false, "error" => "Método no permitido."]);

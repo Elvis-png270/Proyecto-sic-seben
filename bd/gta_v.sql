@@ -59,21 +59,6 @@ CREATE TABLE IF NOT EXISTS mensajes (
   CONSTRAINT ck_mensajes_terminado CHECK (terminado IN ('Sí', 'No'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ---------- intentos de login fallidos ----------
--- cada vez que alguien pone mal la contraseña se guarda aqui (correo, ip y hora)
--- si hay muchos en poquito tiempo el login lo bloquea un rato (pa que no adivinen contraseñas)
--- va en la base y no en la sesion porque la sesion se la pueden saltar borrando la cookie
-CREATE TABLE IF NOT EXISTS intentos_login (
-  id INT AUTO_INCREMENT,
-  correo VARCHAR(120) NOT NULL,
-  ip VARCHAR(45) NOT NULL,
-  fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT pk_intentos_login PRIMARY KEY (id),
-  -- los indices hacen que buscar por correo o por ip sea rapido
-  INDEX idx_intentos_correo (correo, fecha),
-  INDEX idx_intentos_ip (ip, fecha)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 -- ---------- cuentas de prueba ----------
 -- admin@gta.test con clave AdminGta2026 (rol admin)
 -- usuario@gta.test con clave FrankGta2026 (rol usuario)

@@ -4,7 +4,7 @@ require __DIR__ . "/config/funciones.php";
 require __DIR__ . "/config/conexion.php";
 require __DIR__ . "/config/sesion.php";
 
-if (usuario_actual($conexion)) {
+if (usuario_actual()) {
   header("Location: panel.php");
   exit;
 }

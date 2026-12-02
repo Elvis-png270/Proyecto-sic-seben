@@ -114,4 +114,57 @@ function editar(u) {
   })
 }
 
+// CREAR: la ventanita pa hacer un usuario nuevo (aqui el admin si puede escoger el rol)
+function crear() {
+  Swal.fire({
+    title: "Nuevo usuario",
+    html:
+      '<label for="nuevo-nombre" class="form-label d-block text-start mt-2">Nombre</label>' +
+      '<input id="nuevo-nombre" class="form-control" maxlength="40">' +
+      '<label for="nuevo-correo" class="form-label d-block text-start mt-3">Correo</label>' +
+      '<input id="nuevo-correo" type="email" class="form-control" maxlength="120">' +
+      '<label for="nuevo-clave" class="form-label d-block text-start mt-3">Contraseña</label>' +
+      '<input id="nuevo-clave" type="password" class="form-control">' +
+      '<label for="nuevo-rol" class="form-label d-block text-start mt-3">Rol</label>' +
+      '<select id="nuevo-rol" class="form-select"><option value="usuario">usuario</option><option value="admin">admin</option></select>',
+    showCancelButton: true,
+    confirmButtonText: "Crear",
+    cancelButtonText: "Cancelar",
+    confirmButtonColor: "#237a30",
+    cancelButtonColor: "#6b685e",
+    focusConfirm: false,
+    preConfirm: function () {
+      const nombre = document.getElementById("nuevo-nombre").value.trim()
+      const correoInput = document.getElementById("nuevo-correo")
+      const correo = correoInput.value.trim()
+      const clave = document.getElementById("nuevo-clave").value
+      const rol = document.getElementById("nuevo-rol").value
+      if (nombre.length < 3 || nombre.length > 40) {
+        Swal.showValidationMessage("El nombre debe tener de 3 a 40 letras.")
+        return false
+      }
+      if (!correoInput.checkValidity() || correo === "") {
+        Swal.showValidationMessage("Escribe un correo válido.")
+        return false
+      }
+      if (clave.length < 8) {
+        Swal.showValidationMessage("La contraseña debe tener al menos 8 caracteres.")
+        return false
+      }
+      return pedir("api/usuarios.php", { method: "POST", body: { nombre: nombre, correo: correo, clave: clave, rol: rol } })
+        .catch(function (error) {
+          Swal.showValidationMessage(error.message)
+          return false
+        })
+    }
+  }).then(function (resultado) {
+    if (resultado.isConfirmed && resultado.value) {
+      avisoBien(resultado.value.mensaje)
+      cargar()
+    }
+  })
+}
+
+document.getElementById("boton-nuevo").addEventListener("click", crear)
+
 cargar()

@@ -5,8 +5,7 @@ require __DIR__ . "/config/conexion.php";
 require __DIR__ . "/config/sesion.php";
 
 // si no hay sesion pagina_privada te manda al login
-$yo = pagina_privada($conexion);
-$csrf = $_SESSION["csrf"];
+$yo = pagina_privada();
 
 // cuento cosas pa los cuadritos del resumen
 try {
@@ -17,7 +16,6 @@ try {
   $usuarios = (int) $conexion->query("SELECT COUNT(*) FROM usuarios")->fetchColumn();
   $mensajes = (int) $conexion->query("SELECT COUNT(*) FROM mensajes")->fetchColumn();
 } catch (PDOException $e) {
-  error_log($e->getMessage());
   $mias = $todas = $usuarios = $mensajes = 0;
 }
 

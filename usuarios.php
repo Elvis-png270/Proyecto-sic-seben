@@ -5,8 +5,7 @@ require __DIR__ . "/config/funciones.php";
 require __DIR__ . "/config/conexion.php";
 require __DIR__ . "/config/sesion.php";
 
-$yo = pagina_privada($conexion, "admin");
-$csrf = $_SESSION["csrf"];
+$yo = pagina_privada("admin");
 
 $titulo = "Usuarios";
 $actual = "usuarios.php";
@@ -18,7 +17,11 @@ require __DIR__ . "/config/menu_panel.php";
         <section class="encabezado">
           <p class="eyebrow">PANEL · SOLO ADMIN</p>
           <h1 class="titulo">Usuarios.</h1>
-          <p class="intro">Edita el nombre, el correo o el rol de cada cuenta, o bórrala. Si borras a alguien, también se borran sus publicaciones.</p>
+          <p class="intro">Crea cuentas nuevas, edita el nombre, el correo o el rol de cada cuenta, o bórrala. Si borras a alguien, también se borran sus publicaciones.</p>
+        </section>
+
+        <section class="seccion">
+          <button type="button" class="boton" id="boton-nuevo"><i class="fa-solid fa-plus"></i> Nuevo usuario</button>
         </section>
 
         <section class="seccion caja">

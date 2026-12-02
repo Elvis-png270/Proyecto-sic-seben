@@ -10,7 +10,9 @@ $clave = "";
 
 // en el hosting los datos son otros, entonces si existe este archivo uso esos
 // ese archivo NO se sube a github (esta en el .gitignore) pa que nadie vea la contraseña
-if (file_exists(__DIR__ . "/datos_hosting.php")) {
+// (pero si estoy en mi compu con xampp, o sea localhost, sigo usando los de xampp)
+$en_mi_compu = ($_SERVER["SERVER_NAME"] ?? "localhost") == "localhost";
+if (!$en_mi_compu && file_exists(__DIR__ . "/datos_hosting.php")) {
   require __DIR__ . "/datos_hosting.php";
 }
 
@@ -32,7 +34,6 @@ try {
   );
 } catch (PDOException $e) {
   // el error de verdad se guarda en el log, al usuario no se lo enseño porque puede traer datos de la base
-  error_log($e->getMessage());
   http_response_code(500);
   // si me llamo la api contesto json, si me llamo una pagina enseño un mensajito
   if (defined("ES_API")) {

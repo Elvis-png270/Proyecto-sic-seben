@@ -1,17 +1,9 @@
 // cosas que usan todos los js del panel
 
-// el token de seguridad que puso php en el <meta name="csrf"> (en el login todavia no hay)
-let tokenCsrf = ""
-const metaCsrf = document.querySelector('meta[name="csrf"]')
-if (metaCsrf) {
-  tokenCsrf = metaCsrf.content
-}
-
 // pedir() le habla a la api con fetch (eso es AJAX: la pagina no se recarga)
-// le pone el token, lee el json que contesta y si salio mal avienta el error pa que lo cache el .catch
+// lee el json que contesta y si salio mal avienta el error pa que lo cache el .catch
 function pedir(url, opciones = {}) {
   opciones.headers = opciones.headers || {}
-  opciones.headers["X-CSRF-Token"] = tokenCsrf
   // si mando un objeto normal lo convierto en json, si es FormData (con archivos) lo mando tal cual
   if (opciones.body && !(opciones.body instanceof FormData)) {
     opciones.headers["Content-Type"] = "application/json"

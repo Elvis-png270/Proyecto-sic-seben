@@ -4,16 +4,15 @@
 // GET    api/usuarios.php          -> todos los usuarios (sin la clave) y cuantas publicaciones tienen
 // PUT    api/usuarios.php?id=5     -> editar nombre, correo y rol   { "nombre": "...", "correo": "...", "rol": "admin" }
 // DELETE api/usuarios.php?id=5     -> borrar la cuenta (y sus publicaciones con todo y archivos)
-// (crear usuarios es con api/registro.php)
+// POST   api/usuarios.php          -> crear uno nuevo   { "nombre": "...", "correo": "...", "clave": "...", "rol": "usuario" }
 
 define("ES_API", true);
 require __DIR__ . "/../config/funciones.php";
-api_sin_pantallazos();
 require __DIR__ . "/../config/conexion.php";
 require __DIR__ . "/../config/sesion.php";
 
 // el "admin" es el rol que se necesita, si no lo tienes te regresa 403
-$admin = api_privada($conexion, "admin");
+$admin = api_privada("admin");
 
 $metodo = $_SERVER["REQUEST_METHOD"];
 $id = isset($_GET["id"]) ? (int) $_GET["id"] : 0;
@@ -38,20 +37,61 @@ if ($metodo === "GET") {
     );
     $lista = $consulta->fetchAll();
   } catch (PDOException $e) {
-    error_log($e->getMessage());
     responder(500, ["ok" => false, "error" => "No se pudieron leer los usuarios."]);
   }
   responder(200, ["ok" => true, "usuarios" => $lista, "yo" => $admin["id"]]);
 }
 
-// pa cambiar o borrar se necesita el token y un id que exista
+// ---------- CREAR ----------
+if ($metodo == "POST") {
+  $datos = leer_json();
+  $nombre = trim($datos["nombre"] ?? "");
+  $correo = trim($datos["correo"] ?? "");
+  $clave = $datos["clave"] ?? "";
+  $rol = $datos["rol"] ?? "usuario";
+
+  $errores = [];
+  if (mb_strlen($nombre) < 3 || mb_strlen($nombre) > 40) {
+    $errores[] = "El nombre debe tener entre 3 y 40 letras.";
+  }
+  if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+    $errores[] = "El correo no es válido.";
+  }
+  if (strlen($clave) < 8) {
+    $errores[] = "La contraseña debe tener al menos 8 caracteres.";
+  }
+  if (!in_array($rol, $ROLES)) {
+    $errores[] = "El rol tiene que ser admin o usuario.";
+  }
+  if (count($errores) > 0) {
+    responder(400, ["ok" => false, "error" => implode(" ", $errores)]);
+  }
+
+  try {
+    $consulta = $conexion->prepare("INSERT INTO usuarios (nombre, correo, clave, rol) VALUES (:nombre, :correo, :clave, :rol)");
+    $consulta->execute([
+      ":nombre" => $nombre,
+      ":correo" => $correo,
+      ":clave" => password_hash($clave, PASSWORD_DEFAULT),
+      ":rol" => $rol
+    ]);
+  } catch (PDOException $e) {
+    // 23000 = ese correo ya existe (es UNIQUE)
+    if ($e->getCode() == "23000") {
+      responder(409, ["ok" => false, "error" => "Ya hay una cuenta con ese correo."]);
+    }
+    responder(500, ["ok" => false, "error" => "No se pudo crear el usuario."]);
+  }
+  responder(201, ["ok" => true, "mensaje" => "Se creó la cuenta de " . $nombre . "."]);
+}
+
+// pa cambiar o borrar se necesita un id que exista
 if ($metodo === "PUT" || $metodo === "DELETE") {
-  revisar_csrf();
   $usuario = $id > 0 ? buscar_usuario($conexion, $id) : null;
   if (!$usuario) {
     responder(404, ["ok" => false, "error" => "Ese usuario no existe."]);
   }
-  $soy_yo = (int) $usuario["id"] === $admin["id"];
+  $soy_yo = $usuario["id"] == $admin["id"];
   // el admin no se puede borrar a si mismo, si no se quedaria sin admin la pagina
   if ($metodo === "DELETE" && $soy_yo) {
     responder(400, ["ok" => false, "error" => "No puedes borrar tu propia cuenta."]);
@@ -92,7 +132,6 @@ if ($metodo === "PUT") {
     if ($e->getCode() === "23000") {
       responder(409, ["ok" => false, "error" => "Ese correo ya lo usa otra cuenta."]);
     }
-    error_log($e->getMessage());
     responder(500, ["ok" => false, "error" => "No se pudo actualizar el usuario."]);
   }
   responder(200, ["ok" => true, "mensaje" => "Se actualizó la cuenta de " . $nombre . "."]);
@@ -109,7 +148,6 @@ if ($metodo === "DELETE") {
     $consulta = $conexion->prepare("DELETE FROM usuarios WHERE id = :id");
     $consulta->execute([":id" => $id]);
   } catch (PDOException $e) {
-    error_log($e->getMessage());
     responder(500, ["ok" => false, "error" => "No se pudo borrar el usuario."]);
   }
   foreach ($archivos as $archivo) {

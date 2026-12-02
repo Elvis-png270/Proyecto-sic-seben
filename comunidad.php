@@ -15,7 +15,6 @@ try {
   $publicaciones = $consulta->fetchAll();
   $error = false;
 } catch (PDOException $e) {
-  error_log($e->getMessage());
   $publicaciones = [];
   $error = true;
 }

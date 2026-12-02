@@ -68,22 +68,6 @@ BEGIN
 END
 GO
 
--- ---------- intentos de login fallidos ----------
-IF OBJECT_ID('dbo.intentos_login', 'U') IS NULL
-BEGIN
-  CREATE TABLE dbo.intentos_login (
-    id INT IDENTITY(1,1) NOT NULL,
-    correo NVARCHAR(120) NOT NULL,
-    ip NVARCHAR(45) NOT NULL,
-    fecha DATETIME2 NOT NULL
-      CONSTRAINT DF_intentos_login_fecha DEFAULT SYSDATETIME(),
-    CONSTRAINT PK_intentos_login PRIMARY KEY (id),
-    INDEX IX_intentos_correo (correo, fecha),
-    INDEX IX_intentos_ip (ip, fecha)
-  );
-END
-GO
-
 -- ---------- cuentas de prueba (las mismas que en mysql) ----------
 IF NOT EXISTS (SELECT 1 FROM dbo.usuarios WHERE correo = 'admin@gta.test')
   INSERT INTO dbo.usuarios (nombre, correo, clave, rol)

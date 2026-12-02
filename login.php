@@ -5,7 +5,7 @@ require __DIR__ . "/config/conexion.php";
 require __DIR__ . "/config/sesion.php";
 
 // si ya tienes sesion no tiene caso que veas el login, te mando al panel
-if (usuario_actual($conexion)) {
+if (usuario_actual()) {
   header("Location: panel.php");
   exit;
 }
